@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBER SHARING CALENDAR v4.5</title>
+    
+    <!-- Google Fonts & FullCalendarのスタイル・スクリプト読み込み -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+
+    <style>
+        :root {
+            --bg-main: #f1f3f7;
+            --bg-panel: #ffffff;
+            --text-main: #131619;
+            --text-muted: #626973;
+            --border-flat: #e1e7f0;
+            --border-focus: #00f0ff;
+            
+            --radius-sm: 3px;
+            --radius-md: 6px;
+            --transition: all 0.15s ease-in-out;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Noto Sans JP', Arial, sans-serif;
+            background-color: #d8e6e9;
+            background: linear-gradient(135deg, #4a8c91 0%, #803e68 100%);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        header {
+            background-color: var(--bg-panel);
+            border-bottom: 2px solid var(--border-flat);
+            padding: 0 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 56px;
+            z-index: 100;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.25);
+        }
+
+        .header-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            font-weight: 900;
+            color: #4a8c91;
+            letter-spacing: 0.5px;
+            padding-left: 10px;
+            border-left: 4px solid #4a8c91;
+        }
+
+        .lang-switcher {
+            display: flex;
+            gap: 6px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 3px;
+            border: 1px solid #00f0ff;
+            border-radius: 4px;
+            box-shadow: 0 0 8px rgba(0, 240, 255, 0.2);
+        }
+
+        .lang-switcher button {
+            background: transparent;
+            border: none;
+            color: #888;
+            font-family: 'Orbitron', Courier, monospace;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 6px 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-radius: 2px;
+            text-transform: uppercase;
+        }
+        .lang-switcher button:hover {
+            color: #00f0ff;
+            background: rgba(0, 240, 255, 0.1);
+        }
+        .lang-switcher button.active {
+            background: #00f0ff !important;
+            color: #000000 !important;
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+        }
+
+        .lang-short { display: none !important; }
+        .lang-full { display: inline !important; }
+
+        .center-wrapper {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .main-container {
+            display: flex;
+            flex-direction: row; 
+            flex-wrap: nowrap;
+            justify-content: center;
+            width: 100%;
+            max-width: 1400px;
+            height: auto;
+        }
+
+        .control-panel {
+            width: 320px;
+            flex-shrink: 0;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        /* サイドメニュー用ログイン状態表示スタック */
+        .sidebar-user-status {
+            margin-top: 6px;
+            padding: 8px 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px dashed var(--border-focus);
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            color: #ffffff;
+        }
+        .sidebar-user-status .status-name { font-weight: bold; color: #00f0ff; }
+        .sidebar-user-status .status-tw { font-family: 'Orbitron', sans-serif; opacity: 0.8; font-size: 11px; margin-top: 2px; }
+
+        .preview-panel {
+            flex: 1;
+            min-width: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            overflow-y: auto;
+            gap: 8px;
+        }
+
+        .preview-wrapper {
+            width: 100%;
+            background-color: rgba(255, 255, 255, 0.15);
+            padding: 16px;
+            border-radius: var(--radius-md);
+            text-align: center;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.25);
+        }
+
+        .neon-badge {
+            width: 100%;
+            padding-left: 8px;
+            display: inline-block;
+            text-align: left;
+            font-size: 16px;
+            font-weight: 900;
+            color: #ffffff;
+            margin-top: 4px;
+            margin-bottom: 12px;
+            font-family: 'Orbitron', sans-serif;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.25);
+            border-left: 4px solid #00f0ff;
+        }
+
+        .calendar-container-box {
+            width: 100%;
+            background-color: rgba(255, 255, 255, 0.9);
+            border: 1px solid var(--border-flat);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.7);
+        }
+
+        .section-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            color: #ffffff;
+            margin: 18px 0 8px 0;
+            border-left: 4px solid #00f0ff;
+            padding-left: 8px;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.25);
+        }
+
+        .form-group {
+            margin-bottom: 10px;
+            background-color: rgba(255, 255, 255, 0.15);
+            padding: 8px 12px;
+            border-radius: var(--radius-md);
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.25);
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.25);
+        }
+
+        input[type="text"], input[type="date"], input[type="url"], input[type="password"], select {
+            width: 100%;
+            height: 42px; 
+            border: 2px solid var(--border-flat);
+            padding: 0 10px;
+            font-family: 'Noto Sans JP', sans-serif; 
+            font-size: 14px; 
+            border-radius: var(--radius-sm);
+            transition: var(--transition);
+            color: #ffffff;
+            background-color: rgba(0, 0, 0, 0.25);
+        }
+        select option {
+            color: #ffffff;
+            background-color: #606060;
+        }
+        input:focus, select:focus {
+            border-color: var(--border-focus);
+            outline: none;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+        }
+        .filter-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+
+        .cyber-btn {
+            position: relative; 
+            overflow: hidden;  
+            background-color: rgba(0, 250, 255, 0.25);
+            color: #ffffff;
+            border: 1px solid #00f0ff;
+            width: 100%;
+            height: 42px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-family: 'Orbitron', sans-serif;
+            cursor: pointer;
+            box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
+            font-weight: bold;
+            transition: var(--transition);
+            letter-spacing: 0.5px;
+        }
+        .cyber-btn::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 50%; height: 100%;
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.6) 50%, rgba(255, 255, 255, 0) 100%);
+            transform: skewX(-25deg);
+        }
+        .cyber-btn:hover {
+            background-color: rgba(0, 250, 255, 0.5);
+            border-color: #00f0ff;
+        }
+        .cyber-btn:hover::after {
+            animation: btnAnimation 1.6s ease-in-out forwards infinite;
+        }
+
+        .danger-btn {
+            background-color: rgba(255, 77, 77, 0.25);
+            border-color: #ff4d4d;
+        }
+        .danger-btn:hover {
+            background-color: rgba(255, 77, 77, 0.5);
+            border-color: #ff4d4d;
+        }
+        .cancel-btn {
+            background-color: rgba(0, 0, 0, 0.5);
+            border-color: #ffffff;
+        }
+        .cancel-btn:hover {
+            background-color: rgba(0, 0, 0, 0.5);
+            color: #00f0ff;
+            border-color: #00f0ff;
+        }
+
+        @keyframes btnAnimation{
+            0% { left: -100%; }
+            100% { left: 150%; }
+        }
+
+        .filter-btn {
+            background-color: rgba(0, 0, 0, 0.25);
+            color: #ffffff;
+            border: 1px solid var(--border-flat);
+            padding: 8px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
+            font-size: 11px;
+            font-weight: bold;
+            transition: var(--transition);
+            text-align: center;
+        }
+        .filter-btn:hover {
+            border-color: var(--border-focus);
+        }
+        .filter-btn.active {
+            background: var(--border-focus) !important;
+            color: #000000 !important;
+            border-color: var(--border-focus);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+        }
+
+        .flex-row { display: flex; gap: 8px; }
+        .flex-row > * { flex: 1; min-width: 0; }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            height: 42px;
+            font-size: 13px;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 0 8px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            border: 1px solid var(--border-flat);
+            color: #ffffff;
+        }
+        input[type="checkbox"] {
+            accent-color: #00f0ff;
+            transform: scale(1.05);
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .modal-content {
+            background: #2d3238;
+            border: 2px solid #00f0ff;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
+            padding: 25px;
+            border-radius: var(--radius-md);
+            width: 90%;
+            max-width: 480px;
+            position: relative;
+            max-height: 90vh;
+            overflow-y: auto;
+            color: #ffffff;
+        }
+        .modal-content h3 {
+            font-family: 'Orbitron', sans-serif;
+            margin-top: 0;
+            color: #00f0ff;
+            border-bottom: 2px solid var(--border-flat);
+            padding-bottom: 10px;
+            font-size: 15px;
+        }
+        .close-btn {
+            position: absolute;
+            top: 15px; right: 15px;
+            background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #ffffff;
+        }
+        .close-btn:hover { color: #ff4d4d; }
+
+        #cyber-tooltip {
+            position: fixed;
+            display: none;
+            z-index: 10000;
+            background: #1a1d20;
+            border: 2px solid #00f0ff;
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.3);
+            padding: 12px;
+            border-radius: var(--radius-md);
+            pointer-events: none; 
+            max-width: 280px;
+            font-size: 12px;
+            color: #ffffff;
+        }
+        .tooltip-title { font-weight: bold; color: #00f0ff; font-size: 13px; margin-bottom: 6px; border-bottom: 1px solid var(--border-flat); padding-bottom: 4px;}
+        .tooltip-row { margin-bottom: 3px; display: flex; }
+        .tooltip-label { color: var(--text-muted); width: 65px; flex-shrink: 0; font-family: 'Orbitron', sans-serif;}
+        .tooltip-val { color: #ffffff; }
+
+        .event-item-link {
+            display: block;
+            color: #ffffff;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: var(--radius-sm);
+            text-decoration: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: var(--transition);
+            border-left: 5px solid #626973;
+            background-color: rgba(0,0,0,0.25);
+        }
+        .event-item-link:hover { transform: translateX(4px); filter: brightness(1.2); }
+        
+        .detail-row { margin-bottom: 12px; font-size: 0.95rem; }
+        .detail-label { font-size: 0.8rem; color: var(--text-muted); font-weight: bold; margin-bottom: 2px; font-family: 'Orbitron', sans-serif; }
+        .detail-value { color: #ffffff; word-break: break-all; }
+        .detail-value a { color: #00f0ff; text-decoration: none; font-weight: bold; }
+
+        .mypage-event-list { max-height: 200px; overflow-y: auto; margin-top: 10px; border: 1px solid var(--border-flat); padding: 8px; background: rgba(0,0,0,0.25); }
+        .mypage-event-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: rgba(255,255,255,0.1); margin-bottom: 6px; font-size: 12px; border-radius: var(--radius-sm); }
+        
+        .mypage-event-title-link { color: #ffffff; cursor: pointer; text-decoration: none; font-weight: bold; flex: 1; transition: var(--transition); }
+        .mypage-event-title-link:hover { color: #00f0ff; text-decoration: underline; }
+
+        .mypage-del-btn { background: #ff4d4d; color: #fff; border: none; padding: 2px 6px; font-size: 10px; cursor: pointer; font-family: 'Orbitron', sans-serif; margin-left: 10px; }
+        .mypage-del-btn:hover { background: #ff1a1a; }
+
+        .address-sub-group {
+            display: none;
+            margin-top: 8px;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-flat);
+        }
+
+        .address-part {
+            display: flex;
+            flex-direction: column;
+        }
+
+        footer {
+            background-color: var(--bg-panel);
+            border-top: 2px solid var(--border-flat);
+            padding: 10px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .footer-link { color: var(--text-muted); text-decoration: none; }
+        .footer-link:hover { text-decoration: underline; color: var(--text-main); }
+
+        /* FullCalendar用のカスタムスタイル調整 */
+        .fc { color: #131619; }
+        .fc .fc-toolbar-title { font-family: 'Orbitron', sans-serif; font-size: 1.1rem; font-weight: bold; color: #4a8c91; }
+        .fc-theme-standard th { background-color: #f1f3f7; padding: 6px 0; font-family: 'Orbitron', sans-serif; font-size: 11px; }
+        .fc-event { border-radius: 3px !important; font-size: 11px !important; font-weight: bold; padding: 2px 4px; cursor: pointer; border: none !important; }
+        
+        /* カレンダーの日付の数字のフォントサイズを縮小 */
+        .fc .fc-daygrid-day-number {
+            font-size: 11px !important;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            padding: 4px 6px !important;
+        }
+
+        /* 【追加修正】スマホ操作時のタップイベント貫通・不発を防止する設定 */
+        .fc .fc-daygrid-day {
+            touch-action: manipulation;
+        }
+        .fc .fc-daygrid-day-frame, .fc .fc-daygrid-day-events, .fc .fc-daygrid-day-bg {
+            pointer-events: auto;
+        }
+
+        /* レスポンシブ用メディアクエリ */
+        @media (max-width: 768px) {
+            html, body { width: 100%; margin: 0; padding: 0; }
+            .center-wrapper { width: 100%; }
+            .main-container { flex-direction: column; width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+            .control-panel { order: 1; width: 100% !important; max-width: 100% !important; margin-bottom: 20px !important; padding: 12px; }
+            
+            /* 【追加修正】スマホ時、カレンダー下部とフッターの間に隙間を確保 */
+            .preview-panel { 
+                order: 2; 
+                width: 100% !important; 
+                max-width: 100% !important; 
+                padding: 0 !important;
+                margin-bottom: 40px !important; 
+            }
+            .preview-wrapper { 
+                width: 100% !important; 
+                border-radius: 0 !important;
+                padding: 12px 0 0 0 !important;
+                box-shadow: none;
+            }
+            .neon-badge {
+                padding-left: 12px;
+            }
+            .calendar-container-box {
+                width: 100% !important;
+                border-left: none !important;
+                border-right: none !important;
+                border-radius: 0 !important;
+                padding: 8px 4px !important;
+            }
+            
+            .lang-full { display: none !important; }
+            .lang-short { display: inline !important; }
+            .lang-switcher button { padding: 4px 8px !important; font-size: 11px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-title">CYBER SHARING CALENDAR v4.5</div>
+        <div class="lang-switcher">
+            <button class="active"><span class="lang-full">JAPANESE</span><span class="lang-short">JP</span></button>
+            <button><span class="lang-full">ENGLISH</span><span class="lang-short">EN</span></button>
+        </div>
+    </header>
+
+    <div class="center-wrapper">
+        <div class="main-container">
+            
+            <!-- 左側：コントロールパネル -->
+            <div class="control-panel">
+                <div class="section-title">CYBER GATEWAY (MEMBER)</div>
+                <div class="form-group" style="display: flex; flex-direction: column; gap: 8px;">
+                    <button class="cyber-btn" id="nav-register-btn">REGISTER (新規会員登録)</button>
+                    <div>
+                        <button class="cyber-btn cancel-btn" id="nav-mypage-btn">MY PAGE (マイページ)</button>
+                        <!-- ログイン状態の表示用コンテナ -->
+                        <div id="sidebar-status-container" class="sidebar-user-status" style="display: none;">
+                            <div class="status-name" id="sidebar-status-name"></div>
+                            <div class="status-tw" id="sidebar-status-tw"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-title">SERVER FILTER</div>
+                <div class="form-group">
+                    <div class="filter-grid">
+                        <button class="filter-btn active" data-filter-type="server" data-value="all">ALL DATA</button>
+                        <button class="filter-btn" data-filter-type="server" data-value="Mana">MANA</button>
+                        <button class="filter-btn" data-filter-type="server" data-value="Gaia">GAIA</button>
+                        <button class="filter-btn" data-filter-type="server" data-value="Meteor">METEOR</button>
+                        <button class="filter-btn" data-filter-type="server" data-value="Elemental">ELEMENTAL</button>
+                    </div>
+                </div>
+
+                <div class="section-title">CATEGORY FILTER</div>
+                <div class="form-group">
+                    <div class="filter-grid-3">
+                        <button class="filter-btn active" data-filter-type="category" data-value="all">ALL</button>
+                        <button class="filter-btn" data-filter-type="category" data-value="撮影会">撮影会</button>
+                        <button class="filter-btn" data-filter-type="category" data-value="放置イベント">放置</button>
+                        <button class="filter-btn" data-filter-type="category" data-value="フリーマーケット">フリマ</button>
+                        <button class="filter-btn" data-filter-type="category" data-value="お祭り">お祭り</button>
+                        <button class="filter-btn" data-filter-type="category" data-value="その他">その他</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右側：プレビュー＆カレンダー -->
+            <div class="preview-panel">
+                <div class="preview-wrapper">
+                    <div class="neon-badge">SHARED CALENDAR ARCHIVE</div>
+                    <div class="calendar-container-box">
+                        <div id="calendar"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="cyber-tooltip"></div>
+
+    <!-- ===== モーダルUIレイヤー ===== -->
+
+    <!-- 新規登録モーダル -->
+    <div id="register-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-btn" id="close-reg-modal">&times;</button>
+            <h3>NEW USER REGISTRATION</h3>
+            <form id="register-form" style="margin-top: 15px; display: flex; flex-direction: column; gap: 12px;">
+                <div>
+                    <label>DISPLAY NAME (表示名)</label>
+                    <input type="text" id="reg-name" required placeholder="例: ヒカセン太郎">
+                </div>
+                <div>
+                    <label>TWITTER ID (XのID / @を除く)</label>
+                    <input type="text" id="reg-twitter" required placeholder="例: cyber_ff14">
+                </div>
+                <button type="submit" class="cyber-btn" style="margin-top: 10px;">REGISTER & GENERATE KEY</button>
+            </form>
+            <div id="registration-result" style="display:none; margin-top: 15px; padding: 12px; background: rgba(0, 240, 255, 0.1); border: 1px solid #00f0ff;">
+                <p style="font-size: 12px; color: #00f0ff; font-weight: bold; margin-bottom: 8px;">【登録完了】合言葉キーが発行されました</p>
+                <div style="font-family: 'Orbitron', sans-serif; font-size: 18px; text-align: center; font-weight: 900; background: rgba(0,0,0,0.5); padding: 8px; border: 1px dashed #00f0ff; margin-bottom: 8px;" id="generated-key-display"></div>
+                <p style="font-size: 10px; color: #ff4d4d;">⚠️ キーは一度閉じると再確認できません。厳重に保管してください。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- マイページモーダル -->
+    <div id="mypage-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-btn" id="close-mypage-modal">&times;</button>
+            <h3>USER TERMINAL (MY PAGE)</h3>
+            
+            <!-- 未ログイン時フォーム -->
+            <form id="mypage-login-form" style="margin-top: 15px; display: flex; flex-direction: column; gap: 12px;">
+                <div>
+                    <label>TWITTER ID (XのID / @を除く)</label>
+                    <input type="text" id="login-twitter" required>
+                </div>
+                <div>
+                    <label>SECURITY SIGN-KEY (合言葉)</label>
+                    <input type="password" id="login-key" required>
+                </div>
+                <button type="submit" class="cyber-btn" style="margin-top: 10px;">ACCESS PROFILE</button>
+            </form>
+            
+            <!-- ログイン後ダッシュボード -->
+            <div id="mypage-dashboard" style="display: none; margin-top: 15px;">
+                <div class="detail-row"><div class="detail-label">AUTHENTICATED USER</div><div id="mypage-user-name" style="font-size: 1.2rem; font-weight: bold; color: #00f0ff;"></div></div>
+                <div class="detail-row"><div class="detail-label">TWITTER ID</div><div id="mypage-user-twitter" style="font-family: 'Orbitron', sans-serif;"></div></div>
+                <div class="detail-label" style="margin-top: 15px;">YOUR REGISTERED LOGS (投稿イベント一覧)</div>
+                <div class="mypage-event-list" id="mypage-event-container"></div>
+                
+                <button type="button" class="cyber-btn danger-btn" id="nav-withdraw-btn" style="margin-top: 20px; height: 36px; font-size: 12px;">DELETE ACCOUNT (アカウント退会)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 退会確認モーダル -->
+    <div id="withdraw-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-btn" id="close-withdraw-modal">&times;</button>
+            <h3>TERMINATE ACCOUNT</h3>
+            <p style="font-size: 12px; color: #ff4d4d; margin-bottom: 12px;">⚠️ この操作を行うとアカウント情報が永久に削除されます。</p>
+            <form id="withdraw-form" style="display: flex; flex-direction: column; gap: 12px;">
+                <div>
+                    <label>TWITTER ID (確認用)</label>
+                    <input type="text" id="withdraw-twitter" required>
+                </div>
+                <div>
+                    <label>SECURITY SIGN-KEY (合言葉の再入力)</label>
+                    <input type="password" id="withdraw-key" required>
+                </div>
+                <button type="submit" class="cyber-btn danger-btn">CONFIRM TERMINATION</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- イベント一覧モーダル (LOG INDEX) -->
+    <div id="list-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-btn" id="close-list-modal">&times;</button>
+            <h3 id="list-modal-title">EVENT INDEX</h3>
+            <div id="list-modal-body" style="margin: 15px 0;"></div>
+            <button id="add-event-from-list-btn" class="cyber-btn">+ ADD NEW LOG</button>
+        </div>
+    </div>
+
+    <!-- 詳細 ＆ 登録・編集用メインモーダル -->
+    <div id="event-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-btn" id="close-modal">&times;</button>
+            <h3 id="modal-title-action">SYSTEM TERMINAL</h3>
+            
+            <!-- 詳細モード -->
+            <div id="event-detail-view">
+                <div class="detail-row"><div class="detail-label">EVENT TITLE</div><div id="view-title" style="font-weight: bold; font-size: 1.2rem; color: #00f0ff;"></div></div>
+                <div class="detail-row"><div class="detail-label">CATEGORY</div><div id="view-category" style="font-weight: bold;"></div></div>
+                <div class="detail-row"><div class="detail-label">TIMELINE</div><div id="view-period"></div></div>
+                <div class="detail-row"><div class="detail-label">SERVER NODE / WORLD</div><div id="view-server"></div></div>
+                <div class="detail-row"><div class="detail-label">ADDRESS</div><div id="view-address"></div></div>
+                <div class="detail-row"><div class="detail-label">DRESS CODE</div><div id="view-dress"></div></div>
+                <div class="detail-row"><div class="detail-label">NETWORK LINK (URL)</div><div id="view-url"></div></div>
+                <div class="detail-row"><div class="detail-label">LOGGED BY</div><div id="view-author"></div></div>
+                <div class="btn-flex" style="display:flex; gap:10px; margin-top:20px;">
+                    <button type="button" id="go-to-edit-btn" class="cyber-btn">MODIFY DATA</button>
+                </div>
+            </div>
+
+            <!-- 入力・編集フォーム -->
+            <form id="event-form" style="display: none;">
+                <input type="hidden" id="event-id">
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    
+                    <div style="border: 1px dashed #00f0ff; padding: 10px; background: rgba(0, 0, 0, 0.25);">
+                        <label style="color: #00f0ff;">MEMBER AUTHORIZATION</label>
+                        <input type="text" id="input-auth-twitter" required placeholder="Twitter ID (@なし)" style="margin-bottom:6px;">
+                        <input type="password" id="input-auth-key" required placeholder="セキュリティキー（合言葉）">
+                    </div>
+
+                    <div>
+                        <label>EVENT TITLE</label>
+                        <input type="text" id="input-title" required>
+                    </div>
+                    <div>
+                        <label>CATEGORY TYPE</label>
+                        <select id="input-category" required>
+                            <option value="" disabled selected>Select Category...</option>
+                            <option value="撮影会">撮影会</option>
+                            <option value="放置イベント">放置イベント</option>
+                            <option value="フリーマーケット">フリーマーケット</option>
+                            <option value="お祭り">お祭り</option>
+                            <option value="その他">その他</option>
+                        </select>
+                    </div>
+                    <div class="flex-row">
+                        <div>
+                            <label>START DATE</label>
+                            <input type="date" id="input-start" required>
+                        </div>
+                        <div>
+                            <label>END DATE</label>
+                            <input type="date" id="input-end" required>
+                        </div>
+                    </div>
+                    <div class="flex-row">
+                        <div>
+                            <label>DC</label>
+                            <select id="input-server" required>
+                                <option value="" disabled selected>Select DC...</option>
+                                <option value="Mana">Mana</option>
+                                <option value="Gaia">Gaia</option>
+                                <option value="Meteor">Meteor</option>
+                                <option value="Elemental">Elemental</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>WORLD</label>
+                            <select id="input-world" required disabled>
+                                <option value="" disabled selected>Select DC First...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label>ADDRESS (エリア)</label>
+                        <select id="input-addr-area" required>
+                            <option value="" disabled selected>エリアを選択してください...</option>
+                            <option value="ミスト・ヴィレッジ">ミスト・ヴィレッジ</option>
+                            <option value="ラベンダーベッド">ラベンダーベッド</option>
+                            <option value="ゴブレットビュート">ゴブレットビュート</option>
+                            <option value="エンピレアム">エンピレアム</option>
+                            <option value="シロガネ">シロガネ</option>
+                        </select>
+                    </div>
+
+                    <div id="address-type-container" class="address-sub-group" style="flex-direction: column;">
+                        <label>住宅タイプ</label>
+                        <select id="input-addr-type">
+                            <option value="" disabled selected>住宅タイプを選択してください...</option>
+                            <option value="個人宅/FCハウス">個人宅/FCハウス</option>
+                            <option value="アパルトメント">アパルトメント</option>
+                            <option value="FCハウスの個室">FCハウスの個室</option>
+                        </select>
+                    </div>
+
+                    <div id="address-details-container" class="address-sub-group" style="display:none; flex-direction: column; gap: 10px;">
+                        <div class="flex-row" style="gap: 8px; align-items: flex-end;">
+                            <div id="box-ward" class="address-part" style="display:none; flex: 1.2;">
+                                <label>区</label>
+                                <select id="input-addr-ward"></select>
+                            </div>
+                            <div id="box-subdivision" class="address-part" style="display:none; flex: 1;">
+                                <label>区分</label>
+                                <label class="checkbox-label" style="width: 100%;">
+                                    <input type="checkbox" id="input-addr-subdivision">
+                                    <span style="font-size: 11px;">拡張区</span>
+                                </label>
+                            </div>
+                            <div id="box-plot" class="address-part" style="display:none; flex: 1.2;">
+                                <label>番地</label>
+                                <select id="input-addr-plot"></select>
+                            </div>
+                        </div>
+                        <div id="box-room" class="address-part" style="display:none; width: 50%;">
+                            <label id="room-label-text">部屋番号</label>
+                            <input type="text" id="input-addr-room" placeholder="例: 001" maxlength="4">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label>DRESS CODE</label>
+                        <input type="text" id="input-dress" placeholder="例: カジュアル・水着可">
+                    </div>
+                    <div>
+                        <label>URL</label>
+                        <input type="url" id="input-url" placeholder="https://...">
+                    </div>
+                </div>
+
+                <div class="btn-flex" style="display:flex; gap:10px; margin-top:20px;">
+                    <button type="button" id="delete-btn" class="cyber-btn danger-btn">PURGE DATA</button>
+                    <button type="button" id="close-edit-btn" class="cyber-btn cancel-btn">CLOSE</button>
+                    <button type="submit" id="save-btn" class="cyber-btn">SAVE LOG</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <footer>
+        <div>&copy; 2026 CYBER CALENDAR.</div>
+        <div><a href="#" class="footer-link">SYSTEM LOG</a></div>
+    </footer>
+
+    <!-- ===== JS ロジックコア ===== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.10.0/firebase-app.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.10.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB2Q4jGqkvGcMKfEcGgWL5UFO3_HPz9cTc",
+            authDomain: "calender-46ffb.firebaseapp.com",
+            projectId: "calender-46ffb",
+            storageBucket: "calender-46ffb.firebasestorage.app",
+            messagingSenderId: "245912924024",
+            appId: "1:245912924024:web:a0a12dfaf5f9b607e5628d",
+            measurementId: "G-QWZPFSN7H9"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const calendarDocRef = doc(db, "calendar", "all_events");
+
+        const listModal = document.getElementById('list-modal');
+        const listModalBody = document.getElementById('list-modal-body');
+        const addEventFromListBtn = document.getElementById('add-event-from-list-btn');
+        const modal = document.getElementById('event-modal');
+        const eventDetailView = document.getElementById('event-detail-view');
+        const eventForm = document.getElementById('event-form');
+        const goToEditBtn = document.getElementById('go-to-edit-btn');
+        const closeEditBtn = document.getElementById('close-edit-btn');
+        const deleteBtn = document.getElementById('delete-btn');
+        const saveBtn = document.getElementById('save-btn');
+        const tooltipEl = document.getElementById('cyber-tooltip');
+
+        const regModal = document.getElementById('register-modal');
+        const mypageModal = document.getElementById('mypage-modal');
+        const withdrawModal = document.getElementById('withdraw-modal');
+        const registerForm = document.getElementById('register-form');
+        const registrationResult = document.getElementById('registration-result');
+        const mypageLoginForm = document.getElementById('mypage-login-form');
+        const mypageDashboard = document.getElementById('mypage-dashboard');
+        const mypageUserName = document.getElementById('mypage-user-name');
+        const mypageUserTwitter = document.getElementById('mypage-user-twitter');
+        const mypageEventContainer = document.getElementById('mypage-event-container');
+        const withdrawForm = document.getElementById('withdraw-form');
+
+        const sidebarStatusContainer = document.getElementById('sidebar-status-container');
+        const sidebarStatusName = document.getElementById('sidebar-status-name');
+        const sidebarStatusTw = document.getElementById('sidebar-status-tw');
+
+        const addrAreaSelect = document.getElementById('input-addr-area');
+        const addrTypeContainer = document.getElementById('address-type-container');
+        const addrTypeSelect = document.getElementById('input-addr-type');
+        const addrDetailsContainer = document.getElementById('address-details-container');
+        const boxWard = document.getElementById('box-ward');
+        const boxSubdivision = document.getElementById('box-subdivision');
+        const boxPlot = document.getElementById('box-plot');
+        const boxRoom = document.getElementById('box-room');
+        const roomLabelText = document.getElementById('room-label-text');
+        
+        const addrWardSelect = document.getElementById('input-addr-ward');
+        const addrSubdivisionCheck = document.getElementById('input-addr-subdivision');
+        const addrPlotSelect = document.getElementById('input-addr-plot');
+        const addrRoomInput = document.getElementById('input-addr-room');
+
+        const inputServer = document.getElementById('input-server');
+        const inputWorld = document.getElementById('input-world');
+
+        function initAddressOptions() {
+            addrWardSelect.innerHTML = '<option value="" disabled selected>区...</option>';
+            for(let i=1; i<=30; i++) {
+                addrWardSelect.innerHTML += `<option value="${i}区">${i}区</option>`;
+            }
+            addrPlotSelect.innerHTML = '<option value="" disabled selected>番地...</option>';
+            for(let i=1; i<=60; i++) {
+                addrPlotSelect.innerHTML += `<option value="${i}番地">${i}番地</option>`;
+            }
+        }
+        initAddressOptions();
+
+        addrAreaSelect.addEventListener('change', () => {
+            addrTypeContainer.style.display = 'flex';
+            resetAddressDetailsFields();
+        });
+
+        addrTypeSelect.addEventListener('change', (e) => {
+            const type = e.target.value;
+            resetAddressDetailsFields();
+            if (type) addrDetailsContainer.style.display = 'flex';
+
+            if (type === '個人宅/FCハウス') {
+                boxWard.style.display = 'block';
+                boxPlot.style.display = 'block';
+                addrWardSelect.required = true;
+                addrPlotSelect.required = true;
+            } else if (type === 'アパルトメント') {
+                boxWard.style.display = 'block';
+                boxSubdivision.style.display = 'block';
+                boxRoom.style.display = 'block';
+                roomLabelText.innerText = "部屋番号";
+                addrWardSelect.required = true;
+                addrRoomInput.required = true;
+            } else if (type === 'FCハウスの個室') {
+                boxWard.style.display = 'block';
+                boxPlot.style.display = 'block';
+                boxRoom.style.display = 'block';
+                roomLabelText.innerText = "個室の部屋番号";
+                addrWardSelect.required = true;
+                addrPlotSelect.required = true;
+                addrRoomInput.required = true;
+            }
+        });
+
+        function resetAddressDetailsFields() {
+            addrDetailsContainer.style.display = 'none';
+            boxWard.style.display = 'none';
+            boxSubdivision.style.display = 'none';
+            boxPlot.style.display = 'none';
+            boxRoom.style.display = 'none';
+            addrWardSelect.required = false;
+            addrPlotSelect.required = false;
+            addrRoomInput.required = false;
+        }
+
+        function buildAddressString() {
+            const area = addrAreaSelect.value;
+            const type = addrTypeSelect.value;
+            if(!area || !type) return "";
+
+            const ward = addrWardSelect.value;
+            if(type === '個人宅/FCハウス') {
+                return `${area} ${ward} ${addrPlotSelect.value}`;
+            } else if(type === 'アパルトメント') {
+                const subLabel = addrSubdivisionCheck.checked ? "（拡張区）" : "";
+                return `${area} ${ward}${subLabel} アパルトメント ${addrRoomInput.value}号室`;
+            } else if(type === 'FCハウスの個室') {
+                return `${area} ${ward} ${addrPlotSelect.value} [個室:${addrRoomInput.value}号室]`;
+            }
+            return "";
+        }
+
+        function parseAndSetAddressFields(fullAddress) {
+            if(!fullAddress) {
+                addrAreaSelect.value = "";
+                addrTypeSelect.value = "";
+                resetAddressDetailsFields();
+                return;
+            }
+            const areas = ["ミスト・ヴィレッジ", "ラベンダーベッド", "ゴブレットビュート", "エンピレアム", "シロガネ"];
+            let detectedArea = areas.find(a => fullAddress.startsWith(a)) || "";
+            if(!detectedArea) return;
+
+            addrAreaSelect.value = detectedArea;
+            addrTypeContainer.style.display = 'flex';
+
+            if(fullAddress.includes("[個室:")) {
+                addrTypeSelect.value = "FCハウスの個室";
+                addrTypeSelect.dispatchEvent(new Event('change'));
+                const wMatch = fullAddress.match(/(\d+区)/);
+                const pMatch = fullAddress.match(/(\d+番地)/);
+                const rMatch = fullAddress.match(/\[個室:(.*?)号室\]/);
+                if(wMatch) addrWardSelect.value = wMatch[1];
+                if(pMatch) addrPlotSelect.value = pMatch[1];
+                if(rMatch) addrRoomInput.value = rMatch[1];
+            } else if(fullAddress.includes("アパルトメント")) {
+                addrTypeSelect.value = "アパルトメント";
+                addrTypeSelect.dispatchEvent(new Event('change'));
+                const wMatch = fullAddress.match(/(\d+区)/);
+                if(wMatch) addrWardSelect.value = wMatch[1];
+                addrSubdivisionCheck.checked = fullAddress.includes("（拡張区）");
+                const rMatch = fullAddress.match(/アパルトメント (.*?)号室/);
+                if(rMatch) addrRoomInput.value = rMatch[1];
+            } else {
+                addrTypeSelect.value = "個人宅/FCハウス";
+                addrTypeSelect.dispatchEvent(new Event('change'));
+                const wMatch = fullAddress.match(/(\d+区)/);
+                const pMatch = fullAddress.match(/(\d+番地)/);
+                if(wMatch) addrWardSelect.value = wMatch[1];
+                if(pMatch) addrPlotSelect.value = pMatch[1];
+            }
+        }
+
+        const worldMap = {
+            Mana: ["Anima", "Asura", "Chocobo", "Hades", "Ixion", "Masamune", "Pandaemonium", "Titan"],
+            Gaia: ["Alexander", "Bahamut", "Durandal", "Fenrir", "Ifrit", "Ridill", "Tiamat", "Ultima"],
+            Meteor: ["Belias", "Mandragora", "Ramuh", "Shinryu", "Unicorn", "Valefor", "Yojimbo", "Zeromus"],
+            Elemental: ["Atomos", "Aegis", "Carbuncle", "Garuda", "Gungnir", "Kujata", "Tonberry", "Typhon"]
+        };
+        const serverColors = { Mana: "#FF007F", Gaia: "#00FFC4", Meteor: "#FF7700", Elemental: "#00F0FF" };
+
+        let calendar, globalEventsList = {}, activeSelectInfo = null, currentEditingEvent = null;
+        let currentServerFilter = "all", currentCategoryFilter = "all";
+        
+        let loggedInUserTwitter = null, loggedInUserKey = null, loggedInUserName = null;
+
+        inputServer.addEventListener('change', function() { updateWorldDropdown(this.value, ""); });
+
+        function updateWorldDropdown(dcValue, selectedWorld) {
+            inputWorld.innerHTML = '<option value="" disabled selected>Select World...</option>';
+            if (dcValue && worldMap[dcValue]) {
+                inputWorld.disabled = false;
+                worldMap[dcValue].forEach(w => {
+                    const opt = document.createElement('option');
+                    opt.value = w; opt.innerText = w;
+                    if (w === selectedWorld) opt.selected = true;
+                    inputWorld.appendChild(opt);
+                });
+            } else {
+                inputWorld.disabled = true;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const calendarEl = document.getElementById('calendar');
+            calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                locale: 'ja',
+                headerToolbar: { left: 'prev,next today', center: 'title', right: '' },
+                editable: false, 
+                selectable: true,
+                unselectAuto: false, // 【追加修正】スマホ操作時の選択判定解除バグの防止
+                
+                dayCellContent: function(e) {
+                    return e.dayNumberText.replace('日', '');
+                },
+                
+                select: function(info) { activeSelectInfo = info; openEventsListModal(info.startStr); },
+                eventClick: function(info) { hideTooltip(); listModal.style.display = 'none'; openModalForView(info.event); },
+                eventMouseEnter: function(info) { showTooltip(info.event, info.jsEvent); },
+                eventMouseLeave: function() { hideTooltip(); }
+            });
+            calendar.render();
+
+            onSnapshot(calendarDocRef, (docSnap) => {
+                globalEventsList = docSnap.exists() ? docSnap.data() : {};
+                updateCalendarDisplay();
+                if (loggedInUserTwitter && mypageDashboard.style.display === "block") {
+                    refreshMypageList();
+                }
+            });
+
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const type = e.target.getAttribute('data-filter-type');
+                    const value = e.target.getAttribute('data-value');
+                    document.querySelectorAll(`.filter-btn[data-filter-type="${type}"]`).forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    if (type === 'server') currentServerFilter = value;
+                    if (type === 'category') currentCategoryFilter = value;
+                    updateCalendarDisplay();
+                });
+            });
+        });
+
+        function showTooltip(calEvent, jsEvent) {
+            const props = calEvent.extendedProps;
+            tooltipEl.innerHTML = `
+                <div class="tooltip-title">${calEvent.title}</div>
+                <div class="tooltip-row"><span class="tooltip-label">SERVER</span><span class="tooltip-val">${props.server} (${props.world || "ALL"})</span></div>
+                <div class="tooltip-row"><span class="tooltip-label">ADDRESS</span><span class="tooltip-val">${props.address || "未設定"}</span></div>
+                <div class="tooltip-row"><span class="tooltip-label">DRESS</span><span class="tooltip-val">${props.dress || "未設定"}</span></div>
+            `;
+            tooltipEl.style.display = 'block';
+            moveTooltip(jsEvent);
+            jsEvent.target.addEventListener('mousemove', moveTooltip);
+        }
+        function moveTooltip(e) { tooltipEl.style.left = (e.clientX + 15) + 'px'; tooltipEl.style.top = (e.clientY + 15) + 'px'; }
+        function hideTooltip() { tooltipEl.style.display = 'none'; }
+
+        function updateCalendarDisplay() {
+            if (!calendar) return;
+            calendar.removeAllEvents();
+            Object.keys(globalEventsList).forEach(id => {
+                const ev = globalEventsList[id];
+                if ((currentServerFilter === "all" || ev.server === currentServerFilter) &&
+                    (currentCategoryFilter === "all" || (ev.category || "その他") === currentCategoryFilter)) {
+                    const color = serverColors[ev.server] || "#95a5a6";
+                    calendar.addEvent({
+                        id: id, title: `[${ev.category || "other"}] ${ev.title}`, start: ev.start, end: ev.end,
+                        backgroundColor: color, borderColor: color, textColor: "#000000",
+                        extendedProps: { ...ev }
+                    });
+                }
+            });
+        }
+
+        function openEventsListModal(dateStr) {
+            document.getElementById('list-modal-title').innerText = `${dateStr} // LOG INDEX`;
+            listModalBody.innerHTML = "";
+            const evs = calendar.getEvents().filter(evt => {
+                const d = new Date(dateStr), s = new Date(evt.startStr.split('T')[0]), e = evt.endStr ? new Date(evt.endStr.split('T')[0]) : s;
+                return d >= s && d < e || (!evt.endStr && dateStr === evt.startStr.split('T')[0]);
+            });
+            if (evs.length === 0) {
+                listModalBody.innerHTML = `<p style="color:var(--text-muted); text-align:center; font-size:13px;">NO DATA RECORDED</p>`;
+            } else {
+                evs.forEach(evt => {
+                    const btn = document.createElement('div'); btn.className = 'event-item-link';
+                    btn.innerText = evt.title; btn.style.borderLeftColor = serverColors[evt.extendedProps.server];
+                    btn.addEventListener('click', () => { listModal.style.display = 'none'; openModalForView(evt); });
+                    listModalBody.appendChild(btn);
+                });
+            }
+            listModal.style.display = 'flex';
+        }
+
+        function openModalForView(eventData) {
+            let props, title, startStr, id;
+            if (eventData.extendedProps) {
+                props = eventData.extendedProps;
+                title = eventData.title.replace(/^\[.*?\]\s*/, '');
+                startStr = eventData.startStr.split('T')[0];
+                id = eventData.id;
+            } else {
+                props = eventData;
+                title = eventData.title;
+                startStr = eventData.start;
+                id = eventData.eventId;
+            }
+
+            currentEditingEvent = {
+                id: id, title: title, startStr: startStr, extendedProps: props
+            };
+
+            document.getElementById('view-title').innerText = title;
+            document.getElementById('view-category').innerText = props.category || "その他";
+            document.getElementById('view-period').innerText = `${startStr} ～ ${props.end || startStr}`;
+            document.getElementById('view-server').innerText = `${props.server.toUpperCase()} [ ${(props.world || '').toUpperCase()} ]`;
+            document.getElementById('view-address').innerText = props.address || "N/A";
+            document.getElementById('view-dress').innerText = props.dress || "N/A";
+            document.getElementById('view-url').innerHTML = props.url ? `<a href="${props.url}" target="_blank">${props.url}</a>` : "N/A";
+            document.getElementById('view-author').innerHTML = props.authorTwitter ? `<a href="https://x.com/${props.authorTwitter}" target="_blank">${props.author} (@${props.authorTwitter})</a>` : props.author;
+            
+            const cleanedPostTwitter = (props.authorTwitter || "").trim().toLowerCase();
+            const cleanedLoginTwitter = (loggedInUserTwitter || "").trim().toLowerCase();
+
+            if (!cleanedLoginTwitter || cleanedPostTwitter !== cleanedLoginTwitter) {
+                goToEditBtn.style.display = 'none';
+            } else {
+                goToEditBtn.style.display = 'block';
+            }
+
+            eventDetailView.style.display = 'block'; eventForm.style.display = 'none'; modal.style.display = 'flex';
+        }
+
+        async function authenticateUser(twitterId, key) {
+            if (!twitterId || !key) return null;
+            const tw = twitterId.replace('@', '').trim().toLowerCase();
+            const snap = await getDoc(doc(db, "users", tw));
+            return (snap.exists() && snap.data().authKey === key.trim()) ? snap.data() : null;
+        }
+
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value.trim();
+            const tw = document.getElementById('reg-twitter').value.replace('@', '').trim().toLowerCase();
+            const snap = await getDoc(doc(db, "users", tw));
+            if(snap.exists()) return alert("既に登録されています。");
+            const key = "CYBER-" + Math.floor(10000000 + Math.random()*90000000);
+            await setDoc(doc(db, "users", tw), { name, twitter: tw, authKey: key, createdAt: Date.now() });
+            document.getElementById('generated-key-display').innerText = key; registerForm.style.display = "none"; registrationResult.style.display = "block";
+        });
+
+        mypageLoginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const user = await authenticateUser(document.getElementById('login-twitter').value, document.getElementById('login-key').value);
+            if (!user) return alert("認証情報に誤りがあります。");
+            
+            loggedInUserTwitter = user.twitter; 
+            loggedInUserKey = user.authKey;
+            loggedInUserName = user.name;
+            
+            sidebarStatusName.innerText = loggedInUserName;
+            sidebarStatusTw.innerText = `@${loggedInUserTwitter.toUpperCase()}`;
+            sidebarStatusContainer.style.display = 'block';
+
+            showMypageDashboard();
+        });
+
+        function showMypageDashboard() {
+            mypageUserName.innerText = loggedInUserName; 
+            mypageUserTwitter.innerText = `@${loggedInUserTwitter.toUpperCase()}`;
+            refreshMypageList();
+            
+            mypageLoginForm.style.display = "none"; 
+            mypageDashboard.style.display = "block";
+        }
+
+        function refreshMypageList() {
+            mypageEventContainer.innerHTML = "";
+            const userEvents = Object.keys(globalEventsList).filter(id => globalEventsList[id].authorTwitter === loggedInUserTwitter);
+            
+            if(userEvents.length === 0) {
+                mypageEventContainer.innerHTML = `<p style="color:var(--text-muted); text-align:center; padding:10px; font-size:12px;">投稿されたイベントはありません</p>`;
+                return;
+            }
+
+            userEvents.forEach(id => {
+                const evData = globalEventsList[id];
+                const item = document.createElement('div'); 
+                item.className = "mypage-event-item";
+                
+                item.innerHTML = `
+                    <a class="mypage-event-title-link" data-id="${id}">[${evData.category || 'その他'}] ${evData.title}</a>
+                    <button class="mypage-del-btn" data-id="${id}">DELETE</button>
+                `;
+
+                item.querySelector('.mypage-event-title-link').addEventListener('click', (e) => {
+                    const eventId = e.target.getAttribute('data-id');
+                    const targetData = { ...globalEventsList[eventId], eventId: eventId };
+                    openModalForView(targetData);
+                });
+
+                item.querySelector('.mypage-del-btn').addEventListener('click', async (e) => {
+                    const eventId = e.target.getAttribute('data-id');
+                    if (confirm(`イベント「${globalEventsList[eventId].title}」を完全に削除しますか？`)) {
+                        const updatedList = { ...globalEventsList };
+                        delete updatedList[eventId];
+                        await setDoc(calendarDocRef, updatedList);
+                        alert("データを削除しました。");
+                    }
+                });
+
+                mypageEventContainer.appendChild(item);
+            });
+        }
+
+        goToEditBtn.addEventListener('click', () => {
+            const props = currentEditingEvent.extendedProps;
+            const cleanedPostTwitter = (props.authorTwitter || "").trim().toLowerCase();
+            const cleanedLoginTwitter = (loggedInUserTwitter || "").trim().toLowerCase();
+            
+            document.getElementById('event-id').value = currentEditingEvent.id;
+            document.getElementById('input-title').value = currentEditingEvent.title;
+            document.getElementById('input-category').value = props.category || "その他";
+            document.getElementById('input-start').value = currentEditingEvent.startStr;
+            document.getElementById('input-end').value = props.end || currentEditingEvent.startStr;
+            document.getElementById('input-server').value = props.server;
+            updateWorldDropdown(props.server, props.world);
+            
+            parseAndSetAddressFields(props.address);
+
+            document.getElementById('input-dress').value = props.dress || "";
+            document.getElementById('input-url').value = props.url || "";
+            document.getElementById('input-auth-twitter').value = loggedInUserTwitter || "";
+            document.getElementById('input-auth-key').value = loggedInUserKey || "";
+
+            if (!cleanedLoginTwitter || cleanedPostTwitter !== cleanedLoginTwitter) {
+                deleteBtn.style.display = "none";
+                saveBtn.style.display = "none";
+                alert("権限がありません。");
+                return;
+            } else {
+                deleteBtn.style.display = "block";
+                saveBtn.style.display = "block";
+            }
+
+            eventDetailView.style.display = 'none'; eventForm.style.display = 'block';
+        });
+
+        deleteBtn.addEventListener('click', async () => {
+            const eventId = document.getElementById('event-id').value;
+            if (!eventId) return;
+
+            const twitter = document.getElementById('input-auth-twitter').value;
+            const key = document.getElementById('input-auth-key').value;
+            const user = await authenticateUser(twitter, key);
+            if (!user) return alert("認証情報に不備があるため、削除を実行できません。");
+
+            const evData = globalEventsList[eventId];
+            if (!evData || evData.authorTwitter !== user.twitter) {
+                return alert("他のユーザーが登録したイベントを削除する権限はありません。");
+            }
+
+            if (confirm("このイベントログをシステムから完全に抹消（削除）しますか？")) {
+                const updatedList = { ...globalEventsList };
+                delete updatedList[eventId];
+                await setDoc(calendarDocRef, updatedList);
+                modal.style.display = 'none';
+                alert("削除処理が完了しました。");
+            }
+        });
+
+        addEventFromListBtn.addEventListener('click', () => {
+            listModal.style.display = 'none';
+            eventForm.reset(); resetAddressDetailsFields(); addrTypeContainer.style.display = 'none';
+            document.getElementById('event-id').value = "";
+            document.getElementById('input-start').value = activeSelectInfo.startStr;
+            document.getElementById('input-end').value = activeSelectInfo.startStr;
+            document.getElementById('input-auth-twitter').value = loggedInUserTwitter || "";
+            document.getElementById('input-auth-key').value = loggedInUserKey || "";
+            
+            deleteBtn.style.display = "none";
+            saveBtn.style.display = "block";
+            
+            eventDetailView.style.display = 'none'; eventForm.style.display = 'block'; modal.style.display = 'flex';
+        });
+
+        eventForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const user = await authenticateUser(document.getElementById('input-auth-twitter').value, document.getElementById('input-auth-key').value);
+            if (!user) return alert("認証に失敗しました。");
+
+            let id = document.getElementById('event-id').value || "evt_" + Date.now();
+            
+            if (globalEventsList[id] && globalEventsList[id].authorTwitter !== user.twitter) {
+                return alert("他のユーザーが登録したイベントを編集する権限はありません。");
+            }
+
+            const updatedList = { ...globalEventsList };
+            updatedList[id] = {
+                title: document.getElementById('input-title').value,
+                category: document.getElementById('input-category').value,
+                start: document.getElementById('input-start').value,
+                end: document.getElementById('input-end').value,
+                server: document.getElementById('input-server').value,
+                world: document.getElementById('input-world').value,
+                address: buildAddressString(),
+                dress: document.getElementById('input-dress').value,
+                url: document.getElementById('input-url').value,
+                author: user.name, authorTwitter: user.twitter
+            };
+            await setDoc(calendarDocRef, updatedList);
+            modal.style.display = 'none';
+        });
+
+        withdrawForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const twInput = document.getElementById('withdraw-twitter').value;
+            const keyInput = document.getElementById('withdraw-key').value;
+            
+            const user = await authenticateUser(twInput, keyInput);
+            if(!user) return alert("認証情報が間違っています。");
+
+            if(confirm("本当にアカウントを完全削除しますか？紐づく会員情報は消失します。")) {
+                await deleteDoc(doc(db, "users", user.twitter));
+                
+                loggedInUserTwitter = null;
+                loggedInUserKey = null;
+                loggedInUserName = null;
+                
+                sidebarStatusContainer.style.display = 'none';
+                withdrawModal.style.display = 'none';
+                mypageModal.style.display = 'none';
+                alert("アカウントの削除が完了しました。");
+            }
+        });
+
+        document.getElementById('close-reg-modal').addEventListener('click', () => regModal.style.display = 'none');
+        document.getElementById('close-mypage-modal').addEventListener('click', () => mypageModal.style.display = 'none');
+        document.getElementById('close-withdraw-modal').addEventListener('click', () => withdrawModal.style.display = 'none');
+        document.getElementById('close-modal').addEventListener('click', () => modal.style.display = 'none');
+        document.getElementById('close-list-modal').addEventListener('click', () => listModal.style.display = 'none');
+        closeEditBtn.addEventListener('click', () => modal.style.display = 'none');
+        
+        document.getElementById('nav-register-btn').addEventListener('click', () => { registerForm.style.display="block"; registrationResult.style.display="none"; regModal.style.display='flex'; });
+        
+        document.getElementById('nav-mypage-btn').addEventListener('click', () => { 
+            if (loggedInUserTwitter) {
+                showMypageDashboard();
+            } else {
+                mypageLoginForm.style.display = "block"; 
+                mypageDashboard.style.display = "none"; 
+            }
+            mypageModal.style.display = 'flex'; 
+        });
+
+        document.getElementById('nav-withdraw-btn').addEventListener('click', () => {
+            withdrawForm.reset();
+            if (loggedInUserTwitter) {
+                document.getElementById('withdraw-twitter').value = loggedInUserTwitter;
+            }
+            withdrawModal.style.display = 'flex';
+        });
+    </script>
+</body>
+</html>
